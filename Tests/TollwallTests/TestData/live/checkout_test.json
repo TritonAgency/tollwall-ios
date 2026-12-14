@@ -1,0 +1,1 @@
+{"store":"test","token":"chk_q7mmw7fvfrhrjc6yaqlh","checkout_id":"chk_q7mmw7fvfrhrjc6yaqlh","product":{"identifier":"pro_lifetime","name":"Pro lifetime","type":"one_time","price":{"amount_cents":3999,"currency":"usd","interval":null,"interval_count":1,"trial_days":0,"formatted":"$39.99","formatted_period":"$39.99"},"entitlements":["pro"]}}
