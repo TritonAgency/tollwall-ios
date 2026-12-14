@@ -4,7 +4,7 @@ import StoreKitTest
 import XCTest
 @testable import Tollwall
 
-/// The real StoreKit 2 client against Xcode's local StoreKit testing (`Resources/StoreKit/Tollwall.storekit`).
+/// The real StoreKit 2 client against Xcode's local StoreKit testing (`TestData/StoreKit/Tollwall.storekit`).
 /// Apple platforms only. Transactions signed by local StoreKit testing are rejected by TollWall's
 /// server (it accepts only Apple-signed sandbox and production data), so these tests stop at the
 /// device side: purchase outcomes, the JWS, the account token, finishing, entitlements, sync.
@@ -16,7 +16,7 @@ final class StoreKitTests: XCTestCase {
     private let lifetime = "com.tollwall.sample.pro.lifetime"
 
     override func setUpWithError() throws {
-        let url = try XCTUnwrap(Bundle.module.url(forResource: "Resources", withExtension: nil))
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "TestData", withExtension: nil))
             .appendingPathComponent("StoreKit/Tollwall.storekit")
         session = try SKTestSession(contentsOf: url)
         session.resetToDefaultState()

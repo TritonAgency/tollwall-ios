@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to the TollWall iOS SDK. Versions follow [Semantic Versioning](https://semver.org).
+
+## 0.1.0
+
+First release. Same behavior and contract as the Android SDK 0.2.0, plus the App Store.
+
+- `Tollwall.configure(publicKey:appUserId:options:)`, `logIn` / `identify`, `logOut`, `setAttributes`.
+- `register(placement:params:feature:)`: on-device placement evaluation (shared fixtures), holdouts,
+  gated and ungated paywalls, fails open without configuration. UIKit
+  (`register(placement:params:from:feature:)`) and SwiftUI (`.tollwallPlacement(_:isPresented:...)`).
+- Hosted paywall in a hardened `WKWebView` with the page bridge
+  (`webkit.messageHandlers.tollwall`): native loading and error states, native test purchase sheet,
+  insets handed to the page, status bar matched to the page.
+- **App Store (StoreKit 2)**: products with an `app_store_product_id` are bought with
+  `Product.purchase` (with a deterministic `appAccountToken`), sent to `POST /v1/sdk/receipts` as
+  `signed_transaction`, and finished once recorded. `Transaction.updates` and unfinished
+  transactions are submitted automatically. `restore()` = `AppStore.sync()`, every current
+  entitlement through `/receipts`, then `/restore`.
+- Test store for `tw_pk_test_` keys, Stripe web checkout in `SFSafariViewController` with the return
+  link (`Tollwall.handle(url:)`, `.onTollwallOpenURL()`).
+- `purchase(productIdentifier:)` without a paywall.
+- `customerInfo()`, `cachedCustomerInfo`, `customerInfoUpdates`, `customerInfoDidChangeNotification`,
+  `TollwallCustomer` (`ObservableObject`), `isEntitled(_:)` with a 3-day offline grace.
+- `showManageSubscriptions(from:)`: the App Store's sheet for App Store subscriptions, TollWall's
+  manage page (fresh `manage-session` link) otherwise; `manageSubscriptionsURL()`.
+- Signed user ids (`userSignature`, `userSignatureProvider`), sent as `X-Tollwall-User-Signature`.
+- Analytics events: batched, persisted, bounded, params over 1 kB left out, capped events never resent.
+- Privacy manifest. No dependencies. The non-UI core builds and is tested on Linux.

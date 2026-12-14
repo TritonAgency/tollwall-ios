@@ -21,7 +21,7 @@ let package = Package(
             name: "TollwallTests",
             dependencies: ["Tollwall"],
             path: "Tests/TollwallTests",
-            resources: [.copy("Resources")]
+            resources: [.copy("TestData")]
         ),
     ]
 )

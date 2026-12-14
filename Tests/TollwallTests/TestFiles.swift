@@ -1,10 +1,10 @@
 import Foundation
 @testable import Tollwall
 
-/// Test resources (`Tests/TollwallTests/Resources`).
+/// Test resources (`Tests/TollwallTests/TestData`).
 enum TestFiles {
     static func read(_ path: String) -> String {
-        guard let base = Bundle.module.url(forResource: "Resources", withExtension: nil) else { fatalError("no test resources") }
+        guard let base = Bundle.module.url(forResource: "TestData", withExtension: nil) else { fatalError("no test resources") }
         let url = base.appendingPathComponent(path)
         guard let text = try? String(contentsOf: url, encoding: .utf8) else { fatalError("missing test resource \(path)") }
         return text
