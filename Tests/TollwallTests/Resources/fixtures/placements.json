@@ -1,0 +1,2868 @@
+{
+  "version": 1,
+  "description": "Shared, language-neutral cases for TollWall placement evaluation (docs/SPEC.md section 4). Each case: placement (as in /v1/sdk/config, plus optional paused flags), active_entitlements, params, user, device, app_user_id -> expected { outcome: allow | holdout | paywall, rule_id, variant_id, paywall_id }. expected.bucket, when present, is the SHA-256 bucket for (app_user_id, rule_id) and is informational. outcome \"allow\" with a non-null rule_id means a rule matched but selected no variant.",
+  "cases": [
+    {
+      "name": "placement missing -> allow",
+      "placement": null,
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "placement paused -> allow",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ],
+        "paused": true
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "placement with no rules -> allow",
+      "placement": {
+        "name": "feature",
+        "rules": []
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "empty conditions match everyone",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "conditions null match everyone",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": null,
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "empty all list matches everyone",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": []
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "empty any list matches everyone",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "any": []
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "paused rule is skipped, next rule wins",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_paused",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_x",
+                "weight": 100,
+                "paywall_id": "pw_other"
+              }
+            ],
+            "paused": true
+          },
+          {
+            "id": "rule_a",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "only rule paused -> allow",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ],
+            "paused": true
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "skip_if_entitled: active entitlement skips the rule",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {},
+            "skip_if_entitled": [
+              "pro"
+            ],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [
+        "pro"
+      ],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "skip_if_entitled: any listed entitlement skips",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {},
+            "skip_if_entitled": [
+              "pro",
+              "team"
+            ],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [
+        "team"
+      ],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "skip_if_entitled: unrelated entitlement does not skip",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {},
+            "skip_if_entitled": [
+              "pro"
+            ],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [
+        "basic"
+      ],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "skip_if_entitled: skipped rule falls through to the next rule",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {},
+            "skip_if_entitled": [
+              "pro"
+            ],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          },
+          {
+            "id": "rule_b",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_up",
+                "weight": 100,
+                "paywall_id": "pw_upgrade"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [
+        "pro"
+      ],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_b",
+        "variant_id": "var_up",
+        "paywall_id": "pw_upgrade"
+      }
+    },
+    {
+      "name": "eq number matches",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "params.server_count",
+                  "op": "eq",
+                  "value": 2
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {
+        "server_count": 2
+      },
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "eq is strict about type: \"2\" is not 2",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "params.server_count",
+                  "op": "eq",
+                  "value": 2
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {
+        "server_count": "2"
+      },
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "eq string is case-sensitive",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "device.platform",
+                  "op": "eq",
+                  "value": "android"
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {
+        "platform": "Android"
+      },
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "eq boolean matches",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "user.beta",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {
+        "beta": true
+      },
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "eq on missing attribute does not match",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "user.plan",
+                  "op": "eq",
+                  "value": "free"
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "neq matches a different value",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "device.country",
+                  "op": "neq",
+                  "value": "US"
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {
+        "country": "DE"
+      },
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "neq does not match the same value",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "device.country",
+                  "op": "neq",
+                  "value": "US"
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {
+        "country": "US"
+      },
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "neq matches a missing attribute",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "device.country",
+                  "op": "neq",
+                  "value": "US"
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "gt: equal value does not match",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "params.count",
+                  "op": "gt",
+                  "value": 3
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {
+        "count": 3
+      },
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "gt: larger value matches",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "params.count",
+                  "op": "gt",
+                  "value": 3
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {
+        "count": 3.5
+      },
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "gte: equal value matches",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "params.server_count",
+                  "op": "gte",
+                  "value": 2
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {
+        "server_count": 2
+      },
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "gte: missing attribute does not match",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "params.server_count",
+                  "op": "gte",
+                  "value": 2
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "lt: smaller value matches",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "user.sessions",
+                  "op": "lt",
+                  "value": 10
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {
+        "sessions": 9
+      },
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "lt: number against string never matches",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "user.sessions",
+                  "op": "lt",
+                  "value": 10
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {
+        "sessions": "9"
+      },
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "lte: equal value matches",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "user.sessions",
+                  "op": "lte",
+                  "value": 10
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {
+        "sessions": 10
+      },
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "gte on strings compares lexicographically (app version text)",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "device.app_version",
+                  "op": "gte",
+                  "value": "2.0.0"
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {
+        "app_version": "2.1.0"
+      },
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "lt on strings compares lexicographically (ISO dates)",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "user.signup_date",
+                  "op": "lt",
+                  "value": "2026-06-01"
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {
+        "signup_date": "2026-12-01"
+      },
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "in: value in list matches",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "device.country",
+                  "op": "in",
+                  "value": [
+                    "US",
+                    "CA",
+                    "GB"
+                  ]
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {
+        "country": "CA"
+      },
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "in: value not in list does not match",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "device.country",
+                  "op": "in",
+                  "value": [
+                    "US",
+                    "CA",
+                    "GB"
+                  ]
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {
+        "country": "FR"
+      },
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "in: missing attribute does not match",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "device.country",
+                  "op": "in",
+                  "value": [
+                    "US"
+                  ]
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "in: non-array value never matches",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "device.country",
+                  "op": "in",
+                  "value": "US"
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {
+        "country": "US"
+      },
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "contains: substring of a string matches",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "device.locale",
+                  "op": "contains",
+                  "value": "en"
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {
+        "locale": "en-US"
+      },
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "contains: element of an array matches",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "params.tags",
+                  "op": "contains",
+                  "value": "vip"
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {
+        "tags": [
+          "new",
+          "vip"
+        ]
+      },
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "contains: no match",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "device.locale",
+                  "op": "contains",
+                  "value": "fr"
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {
+        "locale": "en-US"
+      },
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "contains: missing attribute does not match",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "params.tags",
+                  "op": "contains",
+                  "value": "vip"
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "exists true: present attribute matches",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "user.email",
+                  "op": "exists",
+                  "value": true
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {
+        "email": "a@example.com"
+      },
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "exists true: missing attribute does not match",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "user.email",
+                  "op": "exists",
+                  "value": true
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "exists false: missing attribute matches",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "user.email",
+                  "op": "exists",
+                  "value": false
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "exists false: present attribute does not match",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "user.email",
+                  "op": "exists",
+                  "value": false
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {
+        "email": "a@example.com"
+      },
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "null attribute value counts as missing",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "user.plan",
+                  "op": "exists",
+                  "value": false
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {
+        "plan": null
+      },
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "nested dotted path resolves",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "params.cart.total",
+                  "op": "gte",
+                  "value": 100
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {
+        "cart": {
+          "total": 120
+        }
+      },
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "path through a non-object is missing",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "params.cart.total",
+                  "op": "exists",
+                  "value": true
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {
+        "cart": 5
+      },
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "attr outside params/user/device is missing",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "server_count",
+                  "op": "eq",
+                  "value": 2
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {
+        "server_count": 2
+      },
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "unknown operator never matches",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "params.server_count",
+                  "op": "matches",
+                  "value": "2"
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {
+        "server_count": 2
+      },
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "all: every condition must match",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "params.server_count",
+                  "op": "gte",
+                  "value": 2
+                },
+                {
+                  "attr": "device.platform",
+                  "op": "eq",
+                  "value": "android"
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {
+        "server_count": 3
+      },
+      "user": {},
+      "device": {
+        "platform": "ios"
+      },
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "all: both match",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "params.server_count",
+                  "op": "gte",
+                  "value": 2
+                },
+                {
+                  "attr": "device.platform",
+                  "op": "eq",
+                  "value": "android"
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {
+        "server_count": 3
+      },
+      "user": {},
+      "device": {
+        "platform": "android"
+      },
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "any: one matching condition is enough",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "any": [
+                {
+                  "attr": "device.country",
+                  "op": "eq",
+                  "value": "US"
+                },
+                {
+                  "attr": "user.vip",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {
+        "vip": true
+      },
+      "device": {
+        "country": "DE"
+      },
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "any: none match",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "any": [
+                {
+                  "attr": "device.country",
+                  "op": "eq",
+                  "value": "US"
+                },
+                {
+                  "attr": "user.vip",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {
+        "country": "DE"
+      },
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": null,
+        "variant_id": null,
+        "paywall_id": null
+      }
+    },
+    {
+      "name": "first matching rule wins over later rules",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "params.server_count",
+                  "op": "gte",
+                  "value": 5
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_big",
+                "weight": 100,
+                "paywall_id": "pw_big"
+              }
+            ]
+          },
+          {
+            "id": "rule_b",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {
+        "server_count": 7
+      },
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_a",
+        "variant_id": "var_big",
+        "paywall_id": "pw_big"
+      }
+    },
+    {
+      "name": "non-matching first rule falls through to the second",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {
+              "all": [
+                {
+                  "attr": "params.server_count",
+                  "op": "gte",
+                  "value": 5
+                }
+              ]
+            },
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_big",
+                "weight": 100,
+                "paywall_id": "pw_big"
+              }
+            ]
+          },
+          {
+            "id": "rule_b",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {
+        "server_count": 2
+      },
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_b",
+        "variant_id": "var_a",
+        "paywall_id": "pw_main"
+      }
+    },
+    {
+      "name": "50/50 split: bucket 30 -> first variant",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_ab",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 50,
+                "paywall_id": "pw_a"
+              },
+              {
+                "id": "var_b",
+                "weight": 50,
+                "paywall_id": "pw_b"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_2",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_ab",
+        "variant_id": "var_a",
+        "paywall_id": "pw_a",
+        "bucket": 30
+      }
+    },
+    {
+      "name": "50/50 split: bucket 52 -> second variant",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_ab",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 50,
+                "paywall_id": "pw_a"
+              },
+              {
+                "id": "var_b",
+                "weight": 50,
+                "paywall_id": "pw_b"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_ab",
+        "variant_id": "var_b",
+        "paywall_id": "pw_b",
+        "bucket": 52
+      }
+    },
+    {
+      "name": "50/50 split: bucket 0 -> first variant",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_ab",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 50,
+                "paywall_id": "pw_a"
+              },
+              {
+                "id": "var_b",
+                "weight": 50,
+                "paywall_id": "pw_b"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_12",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_ab",
+        "variant_id": "var_a",
+        "paywall_id": "pw_a",
+        "bucket": 0
+      }
+    },
+    {
+      "name": "50/50 split: bucket 49 is the last of the first variant",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_ab",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 50,
+                "paywall_id": "pw_a"
+              },
+              {
+                "id": "var_b",
+                "weight": 50,
+                "paywall_id": "pw_b"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "user_17",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_ab",
+        "variant_id": "var_a",
+        "paywall_id": "pw_a",
+        "bucket": 49
+      }
+    },
+    {
+      "name": "50/50 split: bucket 50 is the first of the second variant",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_ab",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 50,
+                "paywall_id": "pw_a"
+              },
+              {
+                "id": "var_b",
+                "weight": 50,
+                "paywall_id": "pw_b"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "user_72",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_ab",
+        "variant_id": "var_b",
+        "paywall_id": "pw_b",
+        "bucket": 50
+      }
+    },
+    {
+      "name": "50/50 split: bucket 99 -> second variant",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_ab",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 50,
+                "paywall_id": "pw_a"
+              },
+              {
+                "id": "var_b",
+                "weight": 50,
+                "paywall_id": "pw_b"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "user_82",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_ab",
+        "variant_id": "var_b",
+        "paywall_id": "pw_b",
+        "bucket": 99
+      }
+    },
+    {
+      "name": "bucketing hashes the UTF-8 bytes of a non-ASCII id",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_ab",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 50,
+                "paywall_id": "pw_a"
+              },
+              {
+                "id": "var_b",
+                "weight": 50,
+                "paywall_id": "pw_b"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "üser-ñ",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_ab",
+        "variant_id": "var_a",
+        "paywall_id": "pw_a",
+        "bucket": 46
+      }
+    },
+    {
+      "name": "bucketing works for anonymous ids",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_ab",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 50,
+                "paywall_id": "pw_a"
+              },
+              {
+                "id": "var_b",
+                "weight": 50,
+                "paywall_id": "pw_b"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "$tw_anon:7b0c1d1e-3a52-4c11-9d5e-0a4f6f1c2b3d",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_ab",
+        "variant_id": "var_a",
+        "paywall_id": "pw_a",
+        "bucket": 8
+      }
+    },
+    {
+      "name": "10/80/10 split: bucket 9 -> first",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_3way",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 10,
+                "paywall_id": "pw_a"
+              },
+              {
+                "id": "var_b",
+                "weight": 80,
+                "paywall_id": "pw_b"
+              },
+              {
+                "id": "var_c",
+                "weight": 10,
+                "paywall_id": "pw_c"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "user_10",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_3way",
+        "variant_id": "var_a",
+        "paywall_id": "pw_a",
+        "bucket": 9
+      }
+    },
+    {
+      "name": "10/80/10 split: bucket 10 -> second",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_3way",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 10,
+                "paywall_id": "pw_a"
+              },
+              {
+                "id": "var_b",
+                "weight": 80,
+                "paywall_id": "pw_b"
+              },
+              {
+                "id": "var_c",
+                "weight": 10,
+                "paywall_id": "pw_c"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "user_131",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_3way",
+        "variant_id": "var_b",
+        "paywall_id": "pw_b",
+        "bucket": 10
+      }
+    },
+    {
+      "name": "10/80/10 split: bucket 89 -> second",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_3way",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 10,
+                "paywall_id": "pw_a"
+              },
+              {
+                "id": "var_b",
+                "weight": 80,
+                "paywall_id": "pw_b"
+              },
+              {
+                "id": "var_c",
+                "weight": 10,
+                "paywall_id": "pw_c"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "user_115",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_3way",
+        "variant_id": "var_b",
+        "paywall_id": "pw_b",
+        "bucket": 89
+      }
+    },
+    {
+      "name": "10/80/10 split: bucket 90 -> third",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_3way",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 10,
+                "paywall_id": "pw_a"
+              },
+              {
+                "id": "var_b",
+                "weight": 80,
+                "paywall_id": "pw_b"
+              },
+              {
+                "id": "var_c",
+                "weight": 10,
+                "paywall_id": "pw_c"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "user_29",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_3way",
+        "variant_id": "var_c",
+        "paywall_id": "pw_c",
+        "bucket": 90
+      }
+    },
+    {
+      "name": "holdout variant: bucket 19 -> holdout (feature runs)",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_hold",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_holdout",
+                "weight": 20,
+                "paywall_id": null
+              },
+              {
+                "id": "var_show",
+                "weight": 80,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "user_162",
+      "expected": {
+        "outcome": "holdout",
+        "rule_id": "rule_hold",
+        "variant_id": "var_holdout",
+        "paywall_id": null,
+        "bucket": 19
+      }
+    },
+    {
+      "name": "holdout variant: bucket 20 -> paywall",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_hold",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_holdout",
+                "weight": 20,
+                "paywall_id": null
+              },
+              {
+                "id": "var_show",
+                "weight": 80,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "user_112",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_hold",
+        "variant_id": "var_show",
+        "paywall_id": "pw_main",
+        "bucket": 20
+      }
+    },
+    {
+      "name": "holdout variant: bucket 95 -> paywall",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_hold",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_holdout",
+                "weight": 20,
+                "paywall_id": null
+              },
+              {
+                "id": "var_show",
+                "weight": 80,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_hold",
+        "variant_id": "var_show",
+        "paywall_id": "pw_main",
+        "bucket": 95
+      }
+    },
+    {
+      "name": "a matched holdout does not fall through to later rules",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_hold",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_holdout",
+                "weight": 20,
+                "paywall_id": null
+              },
+              {
+                "id": "var_show",
+                "weight": 80,
+                "paywall_id": "pw_main"
+              }
+            ]
+          },
+          {
+            "id": "rule_b",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "user_162",
+      "expected": {
+        "outcome": "holdout",
+        "rule_id": "rule_hold",
+        "variant_id": "var_holdout",
+        "paywall_id": null,
+        "bucket": 19
+      }
+    },
+    {
+      "name": "invalid config, weights short of 100: bucket 59 -> variant",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_partial",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 60,
+                "paywall_id": "pw_a"
+              }
+            ]
+          },
+          {
+            "id": "rule_b",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "user_29",
+      "expected": {
+        "outcome": "paywall",
+        "rule_id": "rule_partial",
+        "variant_id": "var_a",
+        "paywall_id": "pw_a",
+        "bucket": 59
+      }
+    },
+    {
+      "name": "invalid config, weights short of 100: bucket 60 -> allow, rule still wins",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_partial",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 60,
+                "paywall_id": "pw_a"
+              }
+            ]
+          },
+          {
+            "id": "rule_b",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "user_177",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": "rule_partial",
+        "variant_id": null,
+        "paywall_id": null,
+        "bucket": 60
+      }
+    },
+    {
+      "name": "matched rule with no variants -> allow",
+      "placement": {
+        "name": "feature",
+        "rules": [
+          {
+            "id": "rule_a",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": []
+          },
+          {
+            "id": "rule_b",
+            "conditions": {},
+            "skip_if_entitled": [],
+            "variants": [
+              {
+                "id": "var_a",
+                "weight": 100,
+                "paywall_id": "pw_main"
+              }
+            ]
+          }
+        ]
+      },
+      "active_entitlements": [],
+      "params": {},
+      "user": {},
+      "device": {},
+      "app_user_id": "u_1",
+      "expected": {
+        "outcome": "allow",
+        "rule_id": "rule_a",
+        "variant_id": null,
+        "paywall_id": null
+      }
+    }
+  ]
+}

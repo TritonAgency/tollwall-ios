@@ -1,0 +1,44 @@
+# XcodeGen spec for the sample app: `brew install xcodegen && xcodegen generate`, then open
+# TollwallSample.xcodeproj. The project file is generated, not committed.
+name: TollwallSample
+options:
+  bundleIdPrefix: com.tollwall
+  deploymentTarget:
+    iOS: "15.0"
+packages:
+  Tollwall:
+    path: ../..
+targets:
+  TollwallSample:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+        excludes:
+          - Info.plist
+    dependencies:
+      - package: Tollwall
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: TollWall sample
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.tollwall.sample.return
+            CFBundleURLSchemes: [tollwallsample]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tollwall.sample
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+schemes:
+  TollwallSample:
+    build:
+      targets:
+        TollwallSample: all
+    run:
+      config: Debug
+      storeKitConfiguration: Sources/Sample.storekit

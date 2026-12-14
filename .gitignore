@@ -3,7 +3,7 @@
 /.swiftpm
 /Packages
 *.xcodeproj
-!Examples/**/*.xcodeproj
+Examples/SampleApp/Sources/Info.plist
 xcuserdata/
 DerivedData/
 .netrc
