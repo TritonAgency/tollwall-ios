@@ -65,16 +65,20 @@ jobs:
           status=$?
           grep -E "Test Case .*(passed|failed|skipped)|error:|Executed|\*\* " xcodebuild.log | tail -300
           exit $status
-      - name: Tests on the macOS host (core and StoreKit testing)
+      - name: Core tests on the macOS host
         run: swift test
-      - name: Build the sample app
+      - name: Sample app and StoreKit tests (hosted by the sample app)
         run: |
           brew install xcodegen
           cd Examples/SampleApp
           xcodegen generate
-          set -o pipefail
-          xcodebuild build -project TollwallSample.xcodeproj -scheme TollwallSample \
-            -destination "platform=iOS Simulator,id=$SIMULATOR" CODE_SIGNING_ALLOWED=NO | tail -20
+          set +e
+          xcodebuild test -project TollwallSample.xcodeproj -scheme TollwallSample \
+            -destination "platform=iOS Simulator,id=$SIMULATOR" \
+            -resultBundlePath ../../SampleResults.xcresult > ../../sample.log 2>&1
+          status=$?
+          grep -E "Test Case .*(passed|failed|skipped)|error:|Executed|\*\* " ../../sample.log | tail -200
+          exit $status
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -82,3 +86,5 @@ jobs:
           path: |
             TestResults.xcresult
             xcodebuild.log
+            SampleResults.xcresult
+            sample.log

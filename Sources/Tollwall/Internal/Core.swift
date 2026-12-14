@@ -69,6 +69,7 @@ final class Core: @unchecked Sendable {
     private var lastFlushFailureAt: Date = .distantPast
     private var warnedSignatureRequired = false
     private var updatesTask: Task<Void, Never>?
+    private var trackBuffer: [(userId: String?, event: JSON)] = []
 
     private let configMutex = AsyncMutex()
     private let customerMutex = AsyncMutex()
@@ -931,10 +932,16 @@ final class Core: @unchecked Sendable {
             log.debug("Event \"\(name)\": params over 1 kB were left out")
             event.removeValue(forKey: "params")
         }
-        let queued: JSON = .object(event)
+        // Queued in call order: the list is appended under the lock and drained in order.
+        lock.locked { trackBuffer.append((userId, .object(event))) }
         spawn {
             await self.loaded.wait()
-            self.events.add(userId: userId ?? self.userId(), event: queued)
+            self.lock.locked {
+                for (user, queued) in self.trackBuffer {
+                    self.events.add(userId: user ?? self.identity.appUserId, event: queued)
+                }
+                self.trackBuffer.removeAll()
+            }
             let offline = self.clock().timeIntervalSince(self.lock.locked { self.lastFlushFailureAt }) < Core.flushBackoff
             self.flushSoon(self.events.count >= Core.flushAt && !offline ? 0 : Core.flushDelay)
         }

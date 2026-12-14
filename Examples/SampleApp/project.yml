@@ -34,11 +34,33 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.tollwall.sample
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
+  TollwallSampleTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+      - path: Sources/Sample.storekit
+        buildPhase: resources
+    dependencies:
+      - target: TollwallSample
+      - package: Tollwall
+        link: false # the app links it; the tests reach it through the bundle loader
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tollwall.sample.tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/TollwallSample.app/TollwallSample"
+        BUNDLE_LOADER: "$(TEST_HOST)"
 schemes:
   TollwallSample:
     build:
       targets:
         TollwallSample: all
+    test:
+      config: Debug
+      targets:
+        - TollwallSampleTests
     run:
       config: Debug
       storeKitConfiguration: Sources/Sample.storekit

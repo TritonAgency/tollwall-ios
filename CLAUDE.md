@@ -22,7 +22,8 @@ algorithm here alone. Behavior mirrors the Android SDK (`tollwall-android`); kee
     `Theme` (colors, strings, test purchase sheet), `Presentation` (UIKit entry points, direct
     purchase UI, manage subscriptions), `SwiftUISupport`.
 - `Tests/TollwallTests/`: XCTest. `Harness.swift` scripts the API (`FakeHTTP`) and StoreKit
-  (`FakeAppStore`). `StoreKitTests` use `SKTestSession` and only build on Apple platforms.
+  (`FakeAppStore`). StoreKit testing (`SKTestSession`) needs an app process, so those tests live in
+  `Examples/SampleApp/Tests` and run hosted by the sample app on the simulator.
 - `Tests/TollwallTests/TestData/fixtures/placements.json`: the shared placement fixtures, copied
   verbatim from the API repo. Never edit them here; copy a new version and note the source commit in
   `fixtures/SOURCE`. (The folder is not called `Resources`: codesign rejects that name inside an

@@ -328,7 +328,9 @@ is described with [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew insta
 cd Examples/SampleApp && xcodegen generate && open TollwallSample.xcodeproj
 ```
 
-The scheme uses `Sample.storekit` for local StoreKit testing.
+The scheme uses `Sample.storekit` for local StoreKit testing. `Examples/SampleApp/Tests` holds the
+SDK's StoreKit tests (`SKTestSession` needs an app process, so they run hosted by the sample app):
+`xcodebuild test -project TollwallSample.xcodeproj -scheme TollwallSample -destination 'platform=iOS Simulator,name=iPhone 16'`.
 
 ## Development
 
@@ -339,8 +341,8 @@ xcodebuild test -scheme Tollwall -destination 'platform=iOS Simulator,name=iPhon
 ```
 
 CI (`.github/workflows/ci.yml`) runs the core tests on Linux (Swift 5.10 and 6.0) and, on a
-macOS runner, builds and tests the package for the iOS simulator, runs the tests on the macOS host
-(including the StoreKit testing ones) and builds the sample app.
+macOS runner, builds and tests the package for the iOS simulator, runs the tests on the macOS host,
+and builds the sample app and runs the StoreKit tests hosted by it on the simulator.
 
 ## License
 
