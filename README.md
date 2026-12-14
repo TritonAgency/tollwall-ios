@@ -342,7 +342,10 @@ xcodebuild test -scheme Tollwall -destination 'platform=iOS Simulator,name=iPhon
 
 CI (`.github/workflows/ci.yml`) runs the core tests on Linux (Swift 5.10 and 6.0) and, on a
 macOS runner, builds and tests the package for the iOS simulator, runs the tests on the macOS host,
-and builds the sample app and runs the StoreKit tests hosted by it on the simulator.
+and builds the sample app and runs the StoreKit tests hosted by it on the simulator. On GitHub's
+macOS runners local StoreKit testing currently serves no products, so those tests skip there (they
+say so); run them in Xcode on a Mac. The StoreKit purchase flow is otherwise covered by the engine
+tests against a scripted App Store.
 
 ## License
 
