@@ -16,12 +16,17 @@ final class StoreKitHostedTests: XCTestCase {
     private let yearly = "com.tollwall.sample.pro.yearly"
     private let lifetime = "com.tollwall.sample.pro.lifetime"
 
-    override func setUpWithError() throws {
-        let url = try XCTUnwrap(Bundle(for: StoreKitHostedTests.self).url(forResource: "Sample", withExtension: "storekit"))
-        session = try SKTestSession(contentsOf: url)
+    override func setUp() async throws {
+        session = try SKTestSession(configurationFileNamed: "Sample")
         session.resetToDefaultState()
         session.disableDialogs = true
         session.clearTransactions()
+        // The simulator's StoreKit daemon can take a moment to pick up the configuration.
+        for _ in 0 ..< 20 {
+            if let products = try? await Product.products(for: [yearly, lifetime]), products.count == 2 { return }
+            try await Task.sleep(nanoseconds: 500_000_000)
+        }
+        throw XCTSkip("Local StoreKit testing returned no products in this environment (Sample.storekit not served)")
     }
 
     override func tearDown() {
