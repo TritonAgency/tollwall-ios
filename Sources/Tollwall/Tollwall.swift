@@ -18,7 +18,7 @@ import UIKit
 public enum Tollwall {
 
     /// The version of this SDK, sent to the API as `X-Tollwall-Sdk-Version`.
-    public static let sdkVersion = "0.1.1"
+    public static let sdkVersion = "0.2.0"
 
     /// Posted on the main thread whenever the cached ``CustomerInfo`` changes. The `object` is the
     /// new `CustomerInfo`, or nil when there is none (after ``logOut()``, before the first read).
@@ -33,6 +33,24 @@ public enum Tollwall {
     public static var delegate: TollwallDelegate? {
         get { state.delegate }
         set { state.delegate = newValue }
+    }
+
+    /// Calls `listener` with every analytics event the SDK handles, so you can forward them to
+    /// your own analytics tool (see ``TollwallEvent`` for the names and properties, and
+    /// ``ClarityAdapter`` for Microsoft Clarity). The listener runs on the main thread, right after
+    /// the SDK handled the event; keep it short. It may be added before ``configure(publicKey:appUserId:options:)``.
+    ///
+    /// ```swift
+    /// let subscription = Tollwall.onEvent { event in
+    ///     MyAnalytics.track(event.name, event.properties)
+    /// }
+    /// subscription.cancel() // when you no longer want events
+    /// ```
+    ///
+    /// - Returns: a subscription; call ``TollwallEventSubscription/cancel()`` to stop the listener.
+    @discardableResult
+    public static func onEvent(_ listener: @escaping (TollwallEvent) -> Void) -> TollwallEventSubscription {
+        state.listeners.add(listener)
     }
 
     /// Sets the SDK up. Returns immediately; cached data loads and refreshes in the background,
@@ -81,7 +99,8 @@ public enum Tollwall {
                 requestedUserId: appUserId,
                 appStore: appStore,
                 infoChanged: { info in state.publish(info) },
-                delegateProvider: { state.delegate }
+                delegateProvider: { state.delegate },
+                listeners: state.listeners
             )
             state.storedCore = core
             core.start()
@@ -293,6 +312,7 @@ public enum Tollwall {
 /// The facade's mutable state, behind one lock.
 private final class FacadeState: @unchecked Sendable {
     let lock = NSLock()
+    let listeners = EventHub()
     var storedCore: Core?
     private weak var weakDelegate: TollwallDelegate?
     private var continuations: [UUID: AsyncStream<CustomerInfo?>.Continuation] = [:]

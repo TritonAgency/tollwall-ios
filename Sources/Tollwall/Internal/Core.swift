@@ -50,6 +50,7 @@ final class Core: @unchecked Sendable {
     private let newUUID: @Sendable () -> String
     private let infoChanged: @Sendable (CustomerInfo?) -> Void
     private let delegateProvider: () -> TollwallDelegate?
+    let listeners: EventHub
 
     private let lock = NSLock()
     private let loaded = Latch()
@@ -70,6 +71,8 @@ final class Core: @unchecked Sendable {
     private var warnedSignatureRequired = false
     private var updatesTask: Task<Void, Never>?
     private var trackBuffer: [(userId: String?, event: JSON)] = []
+    /// The active entitlements the SDK last saw for the current customer; nil before its first load.
+    private var seenEntitlements: Set<String>?
 
     private let configMutex = AsyncMutex()
     private let customerMutex = AsyncMutex()
@@ -102,6 +105,7 @@ final class Core: @unchecked Sendable {
         appStore: AppStoreClient?,
         infoChanged: @escaping @Sendable (CustomerInfo?) -> Void,
         delegateProvider: @escaping () -> TollwallDelegate?,
+        listeners: EventHub = EventHub(),
         newUUID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() }
     ) {
         self.apiKey = apiKey
@@ -116,6 +120,7 @@ final class Core: @unchecked Sendable {
         self.appStore = appStore
         self.infoChanged = infoChanged
         self.delegateProvider = delegateProvider
+        self.listeners = listeners
         self.newUUID = newUUID
         api = Api(http: http, baseURL: options.apiBaseURL, apiKey: apiKey, clientHeaders: clientHeaders, log: log)
         events = EventQueue(store: store, clock: clock)
@@ -229,6 +234,7 @@ final class Core: @unchecked Sendable {
             }
             customerFetchedAt = cached != nil ? cachedAt : .distantPast
             info = cached
+            seenEntitlements = cached?.activeEntitlements
         }
         infoChanged(cached)
         if switched { persistIdentity() }
@@ -340,6 +346,7 @@ final class Core: @unchecked Sendable {
                     switched = true
                     self.customerFetchedAt = .distantPast
                     self.info = nil
+                    self.seenEntitlements = nil
                 }
                 if let userSignature, !userSignature.trimmingCharacters(in: .whitespaces).isEmpty, !appUserId.hasPrefix(Core.anonymousPrefix),
                    self.identity.userSignature != userSignature {
@@ -379,6 +386,7 @@ final class Core: @unchecked Sendable {
                 self.identity = Identity(appUserId: anonymous, anonymousId: anonymous)
                 self.customerFetchedAt = .distantPast
                 self.info = nil
+                self.seenEntitlements = nil
             }
             self.infoChanged(nil)
             self.store.remove(Core.fileCustomer)
@@ -556,18 +564,21 @@ final class Core: @unchecked Sendable {
     @discardableResult
     func applyCustomer(_ userId: String, _ body: String) -> CustomerInfo? {
         guard let parsed = CustomerInfo.from(JSON.parseObject(body), fallbackUserId: userId) else { return nil }
-        let changed: Bool? = lock.locked {
+        let result: (changed: Bool, entitlementsChanged: Bool)? = lock.locked {
             guard identity.appUserId == userId else { return nil }
             customerFetchedAt = clock()
             let changed = !parsed.sameContent(as: info)
             info = parsed
-            return changed
+            let previous = seenEntitlements
+            seenEntitlements = parsed.activeEntitlements
+            return (changed, previous != nil && previous != parsed.activeEntitlements)
         }
-        guard let changed else { return parsed }
+        guard let (changed, entitlementsChanged) = result else { return parsed }
         let doc: JSON = .object(["app_user_id": .string(userId), "fetched_at": .number(clock().timeIntervalSince1970), "body": .string(body)])
         store.write(Core.fileCustomer, doc.stringify())
         infoChanged(parsed)
         if changed { notify { $0.tollwallDidUpdate(customerInfo: parsed) } }
+        if entitlementsChanged { emit("entitlements_changed", fields: [:], entitlements: parsed.activeEntitlements) }
         return parsed
     }
 
@@ -596,7 +607,7 @@ final class Core: @unchecked Sendable {
         let userId = userId()
         do {
             let restored = try await restoreAll(userId)
-            track("restore", userId: nil, fields: [:])
+            track("restore", userId: nil, fields: [:], entitlements: restored.activeEntitlements)
             notify { $0.tollwallDidRestore(customerInfo: restored) }
             return restored
         } catch {
@@ -925,8 +936,10 @@ final class Core: @unchecked Sendable {
 
     // MARK: - events
 
-    /// Queues an analytics event. Nil fields are left out.
-    func track(_ name: String, userId: String?, fields: [String: JSON]) {
+    /// Queues an analytics event, then hands it to the app's listeners (`Tollwall.onEvent`). Nil
+    /// fields are left out. `entitlements` is the customer's active set, for the listeners only.
+    func track(_ name: String, userId: String?, fields: [String: JSON], entitlements: Set<String>? = nil) {
+        defer { emit(name, fields: fields, entitlements: entitlements) }
         var event: [String: JSON] = ["name": .string(name), "at": .string(IsoTime.format(clock()))]
         for (key, value) in fields where !value.isNull { event[key] = value }
         if let params = event["params"], params.stringify().utf8.count > Core.maxEventParamsBytes {
@@ -946,6 +959,25 @@ final class Core: @unchecked Sendable {
             let offline = self.clock().timeIntervalSince(self.lock.locked { self.lastFlushFailureAt }) < Core.flushBackoff
             self.flushSoon(self.events.count >= Core.flushAt && !offline ? 0 : Core.flushDelay)
         }
+    }
+
+    /// The event properties listeners get (spec section 8.3): flat strings, no customer id.
+    static let listenerKeys = ["placement", "paywall_id", "variant_id", "rule_id", "product_identifier"]
+
+    /// Hands an event to the app's listeners on the main thread.
+    func emit(_ name: String, fields: [String: JSON], entitlements: Set<String>?) {
+        guard !listeners.isEmpty else { return }
+        var properties: [String: String] = [:]
+        for key in Core.listenerKeys { properties[key] = fields[key]?.stringValue }
+        if apiKey.hasPrefix("tw_pk_test_") {
+            properties["environment"] = "test"
+        } else if apiKey.hasPrefix("tw_pk_live_") {
+            properties["environment"] = "live"
+        }
+        if let entitlements { properties["entitlements"] = entitlements.sorted().joined(separator: ",") }
+        let event = TollwallEvent(name: name, properties: properties)
+        let hub = listeners
+        main { hub.emit(event) }
     }
 
     /// Schedules a flush. A delayed flush absorbs later requests; an immediate one always runs.

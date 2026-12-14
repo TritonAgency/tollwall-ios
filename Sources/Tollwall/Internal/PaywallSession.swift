@@ -362,7 +362,7 @@ final class PaywallSession: @unchecked Sendable {
         let task = core.spawn { [self] in
             do {
                 let customer = try await core.restoreAll(userId)
-                core.track("restore", userId: userId, fields: eventFields())
+                core.track("restore", userId: userId, fields: eventFields(), entitlements: customer.activeEntitlements)
                 core.notify { $0.tollwallDidRestore(customerInfo: customer) }
                 if customer.activeEntitlements.isEmpty {
                     set(.idle(.restoreNone))
@@ -404,7 +404,7 @@ final class PaywallSession: @unchecked Sendable {
             throw ApiError(status: 200, code: "internal", message: "The purchase was recorded but granted no entitlement")
         }
         set(.completed(.purchased))
-        core.track("purchase_complete", userId: userId, fields: eventFields(productIdentifier))
+        core.track("purchase_complete", userId: userId, fields: eventFields(productIdentifier), entitlements: customer.activeEntitlements)
         core.notify { $0.tollwallDidCompletePurchase(productIdentifier: productIdentifier, customerInfo: customer) }
         finish(.purchased, customer: customer)
     }

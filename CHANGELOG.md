@@ -2,6 +2,19 @@
 
 All notable changes to the TollWall iOS SDK. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.2.0
+
+- **Client event hook** (spec section 8.3): `Tollwall.onEvent(_:)` calls a listener on the main
+  thread with each analytics event the SDK handles (`TollwallEvent`: `name` and flat string
+  `properties`), and returns a `TollwallEventSubscription` to `cancel()`. Same names as the events
+  TollWall records, plus the client-only `entitlements_changed`, sent when the customer's active
+  entitlements change (not for the first load, also not after switching customers). Properties:
+  `placement`, `paywall_id`, `variant_id`, `rule_id`, `product_identifier`, `environment`, and
+  `entitlements` on `entitlements_changed`, `purchase_complete` and `restore`. No customer id.
+- **`ClarityAdapter`**: forwards events to Microsoft Clarity through the app's own Clarity SDK
+  functions (`setCustomTag` for each `tollwall_<property>`, cut to 255 characters, then
+  `sendCustomEvent("tollwall_<name>")`). No new dependency.
+
 ## 0.1.1
 
 - **Purchase attribution**: an App Store purchase started from a paywall now sends that paywall's

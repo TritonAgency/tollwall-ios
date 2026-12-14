@@ -220,6 +220,7 @@ Everything is on `Tollwall` and safe to call from the main thread.
 | `manageSubscriptionsURL() async throws` | A fresh, short-lived link to TollWall's subscription page. |
 | `handle(url:)` | Handles the web checkout return link. Returns true when it was TollWall's. |
 | `appAccountToken(for:)` | The StoreKit `appAccountToken` used for a customer id. |
+| `onEvent(_:)` | Calls a listener with every analytics event, for your own analytics tool. Returns a `TollwallEventSubscription` (`cancel()`). See [Use your own analytics](#use-your-own-analytics). |
 | `delegate` | `TollwallDelegate` (held weakly): paywall presented / dismissed, purchase started / completed / canceled / failed, restore, customer info updated. Called on the main thread. |
 | `isConfigured`, `sdkVersion` | |
 
@@ -303,6 +304,41 @@ in the TollWall dashboard, register the URL scheme in the app's Info.plist (`CFB
 pass it as `TollwallOptions.returnURL`, and hand incoming links to the SDK: `.onTollwallOpenURL()`
 in SwiftUI, or `Tollwall.handle(url:)` from `scene(_:openURLContexts:)`. Without a return URL the
 SDK still works: it re-reads the customer when the browser closes.
+
+## Use your own analytics
+
+`Tollwall.onEvent` hands you every analytics event the SDK handles, on the main thread, so you can
+forward it to any tool from the app:
+
+```swift
+let subscription = Tollwall.onEvent { event in
+    MyAnalytics.track(event.name, properties: event.properties)
+}
+// later, to stop:
+subscription.cancel()
+```
+
+Names: `placement_registered`, `paywall_open`, `paywall_close`, `paywall_decline`, `holdout`,
+`purchase_start`, `purchase_cancel`, `purchase_fail`, `purchase_complete`, `restore`, and
+`entitlements_changed` (the customer's active entitlements changed; not sent for the first load).
+Properties are flat strings, left out when unknown: `placement`, `paywall_id`, `variant_id`,
+`rule_id`, `product_identifier`, `environment` (`test` or `live`), and `entitlements`
+(comma-separated) on `entitlements_changed`, `purchase_complete` and `restore`. Events never carry
+the customer id.
+
+**Microsoft Clarity**: TollWall does not depend on the Clarity SDK. Pass its two functions to
+`ClarityAdapter`; each event sets the custom tags `tollwall_<property>` and then sends the custom
+event `tollwall_<name>`:
+
+```swift
+let clarity = ClarityAdapter(
+    sendCustomEvent: { ClaritySDK.sendCustomEvent(value: $0) },
+    setCustomTag: { ClaritySDK.setCustomTag(key: $0, value: $1) }
+)
+Tollwall.onEvent(clarity.handle)
+```
+
+TollWall can also forward events server-side (webhooks and analytics destinations in the dashboard).
 
 ## Good to know
 
