@@ -664,13 +664,13 @@ final class Core: @unchecked Sendable {
     /// Sends a verified StoreKit transaction to TollWall and finishes it once TollWall recorded it.
     /// A transaction TollWall refuses for good (forged, another app, another environment) is
     /// finished too, so it is not offered again on every launch; anything else stays unfinished
-    /// and is sent again later.
-    func submitTransaction(_ transaction: StoreTransaction, userId: String) async throws -> CustomerInfo {
+    /// and is sent again later. `paywall` is the paywall the purchase was started from, if any.
+    func submitTransaction(_ transaction: StoreTransaction, userId: String, paywall: PaywallInfo? = nil) async throws -> CustomerInfo {
         let signature = await signatureFor(userId)
         if blockedWithoutSignature(userId, signature) { throw signatureRequired() }
         let body: String
         do {
-            body = try await api.appStoreReceipt(userId, signedTransaction: transaction.signedTransaction, productIdentifier: nil, signature: signature)
+            body = try await api.appStoreReceipt(userId, signedTransaction: transaction.signedTransaction, productIdentifier: nil, paywall: paywall, signature: signature)
         } catch let e as ApiError {
             if e.status == 400, Core.finalReceiptCodes.contains(e.code) {
                 log.warn("TollWall refused App Store transaction \(transaction.id) (\(e.code)); it was finished")
@@ -704,8 +704,9 @@ final class Core: @unchecked Sendable {
         }
     }
 
-    /// Buys `identifier` through StoreKit for `userId` and records it with TollWall.
-    func purchaseWithAppStore(_ identifier: String, appStoreId: String, userId: String) async throws -> CustomerInfo {
+    /// Buys `identifier` through StoreKit for `userId` and records it with TollWall, attributed to
+    /// `paywall` when the purchase was started from one.
+    func purchaseWithAppStore(_ identifier: String, appStoreId: String, userId: String, paywall: PaywallInfo? = nil) async throws -> CustomerInfo {
         guard let appStore else { throw TollwallError(code: "store_unavailable", message: "StoreKit is not available") }
         let outcome = try await appStore.purchase(productId: appStoreId, appAccountToken: AppAccountToken.uuid(for: userId))
         switch outcome {
@@ -717,7 +718,7 @@ final class Core: @unchecked Sendable {
             throw TollwallError(code: "unverified_transaction", message: "StoreKit could not verify the purchase: \(reason)")
         case let .purchased(transaction):
             do {
-                return try await submitTransaction(transaction, userId: userId)
+                return try await submitTransaction(transaction, userId: userId, paywall: paywall)
             } catch is NetworkError {
                 // Paid, but TollWall has not heard of it yet: it stays unfinished and is sent again.
                 throw TollwallError(code: "purchase_pending", message: "The purchase is recorded once TollWall can be reached")

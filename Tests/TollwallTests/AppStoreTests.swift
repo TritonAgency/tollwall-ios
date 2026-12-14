@@ -46,6 +46,10 @@ final class AppStoreTests: XCTestCase {
         XCTAssertEqual(receipt.string("signed_transaction"), "eyJhbGciOiJFUzI1NiJ9.jws-2000000123.sig")
         XCTAssertEqual(receipt.string("app_user_id"), core.userId())
         XCTAssertNil(receipt["transaction_id"])
+        // Attributed to the paywall the purchase was started from.
+        XCTAssertEqual(receipt.string("paywall_id"), "pw_nolh65ijvofabsno6wij")
+        XCTAssertEqual(receipt.string("placement"), "add_server")
+        XCTAssertEqual(receipt.string("variant_id"), "var_a")
         XCTAssertEqual(h.appStore.finishedIds, ["2000000123"]) // finished only after TollWall recorded it
         XCTAssertEqual(h.http.count("POST", "/checkout"), 0)
         XCTAssertEqual(h.delegate.calls, ["presented", "started:pro_yearly", "completed:pro_yearly", "dismissed:purchased"])
@@ -143,6 +147,16 @@ final class AppStoreTests: XCTestCase {
         XCTAssertEqual(h.appStore.finishedIds, ["2000000300"])
         XCTAssertTrue(core.activeEntitlements().contains("pro"))
         XCTAssertEqual(h.http.bodies("/receipts").first?.string("app_user_id"), core.userId())
+        assertNoAttribution(h.http.bodies("/receipts"))
+    }
+
+    private func assertNoAttribution(_ receipts: [JSON], file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertFalse(receipts.isEmpty, file: file, line: line)
+        for receipt in receipts {
+            for field in ["paywall_id", "placement", "variant_id"] {
+                XCTAssertNil(receipt[field], "\(field) sent outside a paywall", file: file, line: line)
+            }
+        }
     }
 
     func testObservingCanBeTurnedOff() async {
@@ -164,6 +178,7 @@ final class AppStoreTests: XCTestCase {
         let order = h.http.allRequests.map { h.http.path($0) }.filter { $0 == "/receipts" || $0 == "/restore" }
         XCTAssertEqual(order, ["/receipts", "/receipts", "/restore"])
         XCTAssertEqual(h.appStore.finishedIds, ["10", "11"])
+        assertNoAttribution(h.http.bodies("/receipts"))
     }
 
     func testTestKeyFallsBackToTheTestStoreWhenStoreKitHasNoProduct() async {
@@ -186,6 +201,7 @@ final class AppStoreTests: XCTestCase {
         let info = try await core.purchase("pro_yearly", ui: nil)
         XCTAssertTrue(info.activeEntitlements.contains("pro"))
         XCTAssertEqual(h.appStore.finishedIds, ["2000000400"])
+        assertNoAttribution(h.http.bodies("/receipts"))
         h.appStore.lock.locked { h.appStore.outcome = .canceled }
         await assertThrowsCode("purchase_canceled") { _ = try await core.purchase("pro_yearly", ui: nil) }
     }

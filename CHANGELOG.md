@@ -2,6 +2,15 @@
 
 All notable changes to the TollWall iOS SDK. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.1.1
+
+- **Purchase attribution**: an App Store purchase started from a paywall now sends that paywall's
+  `paywall_id`, `placement` and `variant_id` with its `POST /v1/sdk/receipts`, the same fields the
+  checkout already sends, so App Store revenue counts toward the paywall and experiment that sold
+  it. Purchases outside a paywall (`Transaction.updates`, unfinished transactions, `restore()`,
+  `purchase(productIdentifier:)`) send no attribution. The server keeps the first attribution a
+  purchase gets.
+
 ## 0.1.0
 
 First release. Same behavior and contract as the Android SDK 0.2.0, plus the App Store.
