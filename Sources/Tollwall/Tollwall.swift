@@ -18,7 +18,7 @@ import UIKit
 public enum Tollwall {
 
     /// The version of this SDK, sent to the API as `X-Tollwall-Sdk-Version`.
-    public static let sdkVersion = "0.2.0"
+    public static let sdkVersion = "0.2.1"
 
     /// Posted on the main thread whenever the cached ``CustomerInfo`` changes. The `object` is the
     /// new `CustomerInfo`, or nil when there is none (after ``logOut()``, before the first read).

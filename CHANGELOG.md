@@ -2,6 +2,12 @@
 
 All notable changes to the TollWall iOS SDK. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.2.1
+
+- `entitlements_changed` now also fires when `identify` or `reset` switches to a customer whose
+  active entitlements differ from what the app last saw (spec section 8.3), like the web, Android
+  and Flutter SDKs.
+
 ## 0.2.0
 
 - **Client event hook** (spec section 8.3): `Tollwall.onEvent(_:)` calls a listener on the main

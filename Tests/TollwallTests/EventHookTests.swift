@@ -98,6 +98,33 @@ final class EventHookTests: XCTestCase {
         XCTAssertEqual(changes.last?.properties, ["entitlements": "", "environment": "test"])
     }
 
+    func testEntitlementsChangedOnUserSwitch() async throws {
+        let h = Harness()
+        let recorder = Recorder()
+        _ = h.listeners.add(recorder.add)
+        let core = h.core()
+        await core.waitUntilIdle() // first load: free, no event
+
+        // Signing in to a customer with access is a change.
+        h.http.set { $0.customerBody = $0.pro }
+        core.identify("user_b", attributes: [:], userSignature: nil)
+        await core.waitUntilIdle()
+        XCTAssertEqual(recorder.names, ["entitlements_changed"])
+        XCTAssertEqual(recorder.first("entitlements_changed")?.properties["entitlements"], "pro")
+
+        // Another customer with the same access: no event.
+        core.identify("user_c", attributes: [:], userSignature: nil)
+        await core.waitUntilIdle()
+        XCTAssertEqual(recorder.names, ["entitlements_changed"])
+
+        // Signing out to a fresh anonymous customer without access is a change.
+        h.http.set { $0.customerBody = $0.free }
+        core.reset()
+        await core.waitUntilIdle()
+        XCTAssertEqual(recorder.names, ["entitlements_changed", "entitlements_changed"])
+        XCTAssertEqual(recorder.events.last?.properties, ["entitlements": "", "environment": "test"])
+    }
+
     func testFirstLoadFromTheDiskCacheIsNotAChange() async throws {
         let h = Harness()
         h.http.set { $0.customerBody = $0.pro }
