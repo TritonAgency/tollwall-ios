@@ -346,7 +346,8 @@ final class Core: @unchecked Sendable {
                     switched = true
                     self.customerFetchedAt = .distantPast
                     self.info = nil
-                    self.seenEntitlements = nil
+                    // seenEntitlements stays: the new customer's first load is compared with what
+                    // the app last saw, so a switch that changes access fires entitlements_changed.
                 }
                 if let userSignature, !userSignature.trimmingCharacters(in: .whitespaces).isEmpty, !appUserId.hasPrefix(Core.anonymousPrefix),
                    self.identity.userSignature != userSignature {
@@ -386,7 +387,7 @@ final class Core: @unchecked Sendable {
                 self.identity = Identity(appUserId: anonymous, anonymousId: anonymous)
                 self.customerFetchedAt = .distantPast
                 self.info = nil
-                self.seenEntitlements = nil
+                // seenEntitlements stays (see identify): signing out of a paid account is a change.
             }
             self.infoChanged(nil)
             self.store.remove(Core.fileCustomer)
