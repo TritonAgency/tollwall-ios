@@ -181,6 +181,7 @@ final class Harness: @unchecked Sendable {
     let http = FakeHTTP()
     let appStore = FakeAppStore()
     let delegate = RecordingDelegate()
+    let listeners = EventHub()
     private var nowValue = Date(timeIntervalSince1970: 1_800_000_000)
     private var runs = 0
     private var presentedIds: [String] = []
@@ -215,6 +216,7 @@ final class Harness: @unchecked Sendable {
             appStore: withAppStore ? appStore : nil,
             infoChanged: { [weak self] info in self?.lock.locked { self?.infoValue = info } },
             delegateProvider: { [weak self] in self?.delegate },
+            listeners: listeners,
             newUUID: { [weak self] in
                 guard let self else { return UUID().uuidString.lowercased() }
                 let n = self.lock.locked { () -> Int in self.uuid += 1; return self.uuid }
