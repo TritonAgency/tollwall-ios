@@ -82,14 +82,21 @@ struct Api: Sendable {
         ).body
     }
 
-    /// Submits a StoreKit 2 signed transaction (`Transaction.jwsRepresentation`).
-    func appStoreReceipt(_ appUserId: String, signedTransaction: String, productIdentifier: String?, signature: String?) async throws -> String {
+    /// Submits a StoreKit 2 signed transaction (`Transaction.jwsRepresentation`). `paywall` is the
+    /// paywall the purchase was started from (its id, placement and variant are sent as the
+    /// purchase's attribution); nil for purchases outside a paywall.
+    func appStoreReceipt(_ appUserId: String, signedTransaction: String, productIdentifier: String?, paywall: PaywallInfo? = nil, signature: String?) async throws -> String {
         var body: [String: JSON] = [
             "app_user_id": .string(appUserId),
             "store": .string("app_store"),
             "signed_transaction": .string(signedTransaction),
         ]
         if let productIdentifier { body["product_identifier"] = .string(productIdentifier) }
+        if let paywall {
+            body["paywall_id"] = .string(paywall.paywallId)
+            body["placement"] = .string(paywall.placement)
+            body["variant_id"] = paywall.variantId.map(JSON.string)
+        }
         return try await send("POST", "/receipts", body: .object(body), signature: signature).body
     }
 

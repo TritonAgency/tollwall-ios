@@ -238,7 +238,7 @@ final class PaywallSession: @unchecked Sendable {
             if let appStoreId = core.appStoreProductId(for: productIdentifier) {
                 set(.appStore(product: productIdentifier))
                 do {
-                    let customer = try await core.purchaseWithAppStore(productIdentifier, appStoreId: appStoreId, userId: userId)
+                    let customer = try await core.purchaseWithAppStore(productIdentifier, appStoreId: appStoreId, userId: userId, paywall: info)
                     try complete(productIdentifier, customer)
                     return
                 } catch let e as TollwallError where e.code == "product_not_found" && core.isTestKey
